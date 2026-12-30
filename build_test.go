@@ -47,3 +47,10 @@ func TestBuild(t *testing.T) {
 		t.Error("missing argument accepted")
 	}
 }
+
+func TestMergeBody(t *testing.T) {
+	_, body, err := build(find("merge_pull"), map[string]any{"owner": "a", "repo": "b", "index": float64(3), "delete_branch": true})
+	if err != nil || body["Do"] != "merge" || body["delete_branch_after_merge"] != true {
+		t.Errorf("merge body: %v %v", body, err)
+	}
+}

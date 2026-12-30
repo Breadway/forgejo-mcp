@@ -65,6 +65,12 @@ var specs = []spec{
 	{"edit_pull", "Edit a pull request's title, body, target branch, or state (does not merge)", "PATCH", repoPath + "/pulls/{index}",
 		[]field{owner, repo, number, {"title", "string", "New title"}, {"body", "string", "New body"}, {"base", "string", "New target branch"}, {"state", "string", "open or closed"}},
 		nil, []string{"title", "body", "base", "state"}},
+	{"merge_pull", "Merge a pull request", "POST", repoPath + "/pulls/{index}/merge",
+		[]field{owner, repo, number,
+			{"style", "string", "merge, rebase, rebase-merge, squash, or fast-forward-only (default merge)"},
+			{"title", "string", "Merge commit title"}, {"message", "string", "Merge commit message"},
+			{"delete_branch", "boolean", "Delete the head branch after merging (default false)"}},
+		nil, []string{"style:Do", "title:MergeTitleField", "message:MergeMessageField", "delete_branch:delete_branch_after_merge"}},
 	{"list_pull_files", "List files changed by a pull request", "GET", repoPath + "/pulls/{index}/files",
 		[]field{owner, repo, number, page, limit}, paged, nil},
 	{"list_branches", "List branches", "GET", repoPath + "/branches", []field{owner, repo, page, limit}, paged, nil},
@@ -140,10 +146,17 @@ func build(s spec, args map[string]any) (string, map[string]any, error) {
 		return path, nil, nil
 	}
 	body := map[string]any{}
-	for _, name := range s.body {
-		if v, ok := args[name]; ok && v != nil {
-			body[name] = v
+	for _, entry := range s.body {
+		arg, key, renamed := strings.Cut(entry, ":")
+		if !renamed {
+			key = arg
 		}
+		if v, ok := args[arg]; ok && v != nil {
+			body[key] = v
+		}
+	}
+	if _, ok := body["Do"]; !ok && s.name == "merge_pull" {
+		body["Do"] = "merge"
 	}
 	if s.method == http.MethodPatch && len(body) == 0 {
 		return "", nil, errors.New("provide at least one field to change")
@@ -152,6 +165,7 @@ func build(s spec, args map[string]any) (string, map[string]any, error) {
 }
 
 func addTools(s *server.MCPServer, c *client) {
+	addRepoTools(s, c)
 	for _, sp := range specs {
 		opts := []mcp.ToolOption{mcp.WithDescription(sp.desc)}
 		for _, f := range sp.fields {
@@ -160,9 +174,12 @@ func addTools(s *server.MCPServer, c *client) {
 			if required {
 				p = append(p, mcp.Required())
 			}
-			if kind == "integer" {
+			switch kind {
+			case "integer":
 				opts = append(opts, mcp.WithInteger(f.name, p...))
-			} else {
+			case "boolean":
+				opts = append(opts, mcp.WithBoolean(f.name, p...))
+			default:
 				opts = append(opts, mcp.WithString(f.name, p...))
 			}
 		}
