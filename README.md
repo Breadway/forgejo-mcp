@@ -1,8 +1,8 @@
 # forgejo-mcp
 
-A minimal MCP server for Forgejo (and Gitea-compatible) instances. No async
-runtime, no MCP SDK — hand-rolled JSON-RPC 2.0 over stdio, with `ureq` as the
-only HTTP dependency. Builds to a single static-ish binary.
+A minimal MCP server for Forgejo (and Gitea-compatible) instances, written in Go.
+It speaks stdio by default, or Streamable HTTP with `-http 127.0.0.1:PORT` so that
+one process can serve every client.
 
 ## Config
 
@@ -14,10 +14,8 @@ Environment variables (both optional):
 ## Build
 
 ```
-cargo build --release
+go build -o forgejo-mcp .
 ```
-
-Binary at `target/release/forgejo-mcp`.
 
 ## Tools
 
@@ -39,5 +37,5 @@ release/tag management.
 ## Claude Code
 
 ```
-claude mcp add forgejo /home/breadway/Projects/forgejo-mcp/target/release/forgejo-mcp
+claude mcp add forgejo /usr/local/bin/forgejo-mcp
 ```
