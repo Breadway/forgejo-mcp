@@ -41,3 +41,9 @@ release/tag management.
 ```
 claude mcp add forgejo /home/breadway/Projects/forgejo-mcp/target/release/forgejo-mcp
 ```
+
+## License
+
+The project is licensed under the MIT License; see [LICENSE](LICENSE).
+
+Third-party components and their licences are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
